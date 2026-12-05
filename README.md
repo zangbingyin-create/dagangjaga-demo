@@ -1,0 +1,123 @@
+# DagangJaga — Developer B 交付（前端 · 部署 · 演示）
+
+> 比赛项目：**DagangJaga**（WhatsApp 群订单审核与抽取）
+> 负责人：Member 3 — Developer B (Frontend & Deployment)
+> 最后更新：2026-12-05
+
+本目录是 B 侧**可运行、可演示、可复现**的全部产物。评分项逐条对照见
+[`docs/RUBRIC_MAP.md`](docs/RUBRIC_MAP.md)（每一条都指向具体证据文件 / 命令）。
+
+---
+
+## 1. 30 秒跑起来
+
+| 场景 | 做法 |
+|---|---|
+| 断网 / 评委没网 | **双击 `index.html`**（离线样本，零依赖，`file://` 直接跑） |
+| 手机同 WiFi | `python server.py --port 8080 --lan` → 手机开 `http://<本机IP>:8080` |
+| 一键（服务 + 公网隧道 + 二维码 + 浏览器） | **双击 `start_demo.cmd`**（或 `python start_demo.py`） |
+| 比赛永久 HTTPS 主地址 | **https://zangbingyin-create.github.io/dagangjaga-demo/**（固定域名，不依赖本机进程） |
+| 评委二维码 | `out/demo_qr.png`（固定指向永久地址；不要用 Quick Tunnel 临时码） |
+| 开演前自检 | **双击 `check_live.cmd`**（公网首页 + 离线数据 + 二维码 + 手机视口） |
+| 现场链接存档 | `out/LIVE_LINK.md`（永久地址 + 本地 API 信息） |
+
+> ✅ 比赛用固定 GitHub Pages 地址；`start_demo.py` 每次启动都会把二维码写回固定永久地址。
+> Quick Tunnel 仅在显式传 `--quick-tunnel` 时作为临时调试用，禁止拿临时 URL 给评委扫码。
+
+---
+
+## 2. 比赛最终版材料（只认这几个）
+
+| 材料 | 文件 | 实测规格 |
+|---|---|---|
+| 演示视频（英文旁白 + 烧录字幕） | `out/dagangjaga_demo_90s.mp4` | **79.5s** / 414×896 / H.264+AAC / 2.9 MB |
+| 视频字幕（可单独交） | `out/dagangjaga_demo.srt` | 7 段，与旁白逐句对齐 |
+| 手机端截图（评委视角） | `out/mobile_top.png` `mobile_full.png` `mobile_blocked.png` `mobile_injection.png` | 390×844 @2x |
+| 库存页截图 | `out/mobile_inventory.png` | 390×844 @2x |
+| 公网手机实测截图 | `out/mobile_public_inventory.png` `mobile_public_blocked.png` | 走 HTTPS 公网地址拍的 |
+| 二维码（当前链接） | `out/demo_qr.png` | 解码 = `out/LIVE_LINK.md` 里的 URL |
+
+`out/_archive/` 里是**过程版本**（旧 50s 片等），不要交、不要引用。
+
+---
+
+## 3. 这次按评分项补了什么（修复记录）
+
+| # | 问题 | 修复 | 实测证据 |
+|---|---|---|---|
+| 1 | 品牌不一致（界面写 OrderPilot，方案写 DagangJaga） | 全局统一 **DagangJaga**：标题 / header / server 横幅 / 视频 / README / 脚本 | `grep -rn 'OrderPilot'` 仅剩 0 处代码命中；页面 title = `DagangJaga — WhatsApp orders, verified` |
+| 2 | 样本里出现像真的收款账号 | 换成 `Maybank 0000 0000 0000 (DEMO account — not for payment)`（三语一致） | `grep -c 'Maybank 0000 0000 0000' data/samples.json` → 5 |
+| 3 | 演示数据易被当真实客户 | 顶部加 **DEMO DATA** 标签；`inventory.json` 带 `data_notice`；samples `producer` 写明 sample fixtures | 页面 header 可见 `DEMO DATA`；`/api/inventory` 返回 `data_notice` |
+| 4 | 方案要求库存页，前端没有 | 新增 **Inventory 视图** + `GET /api/inventory` + 契约 `inventory_delta` / `InventoryChange` | 库存页 6 SKU、4 条低于补货线；`tools/check_public.py` 断言 `inv rows ≥ 6` |
+| 5 | 90 秒旅程未验收 | 重写 7 段旁白（真实 ElevenLabs 声库）→ 逐句时长对齐录屏 | `out/dagangjaga_demo_90s.mp4` = **79.5s**（90s 预算内），音画等长 |
+| 6 | 公网链接失效（旧域名 NXDOMAIN） | 重启隧道 + 重生成二维码 + 双通道验证 | 公网 200 / 第三方抓取器读到正文 / `tools/check_public.py` **PASS** |
+| 7 | B→A 契约与方案不一致 | 契约加 `inventory_delta` + `InventoryChange` 定义，交接文档同步 | `data/order_schema.json` `$defs` = order / inventory_change / inventory_item |
+| 8 | README 新旧两套说明混在一起 | 本文件重写为唯一入口；旧版本归档到 `out/_archive/` | 本文件 |
+
+---
+
+## 4. 目录
+
+```
+index.html              移动端单页（离线默认）
+assets/style.css        零外部依赖样式
+assets/app.js           订单 / 风险 / 库存 / 直播模式 / fail-soft
+data/samples.json       8 条多语种样本（含 inventory_delta）
+data/samples.js         构建产物：window.OFFLINE_SAMPLES + OFFLINE_INVENTORY
+data/inventory.json     库存主数据（6 SKU，含 reorder_point）
+data/order_schema.json  Extraction Contract v1.0（order / inventory_change / inventory_item）
+server.py               静态服务 + mock API（/api/orders /api/inventory /api/feedback /api/health）
+start_demo.cmd / .py    一键：服务 + 隧道 + 二维码 + 浏览器 + LIVE_LINK.md
+tools/                  构建、截图、录屏、配音、公网验收脚本
+docs/RUBRIC_MAP.md      评分项 → 证据 → 状态 → 负责人
+out/                    最终材料（见上表）
+```
+
+---
+
+## 5. 验收记录（都是真跑出来的，不是"应该没问题"）
+
+```
+# 语法与数据
+node --check assets/app.js                      → OK
+python -m py_compile server.py                  → OK
+python tools/build_samples_js.py                → 8 orders / 6 inventory items
+
+# 手机档布局（本地）
+python tools/shoot.py                           → 390 & 1440 均 scrollWidth == innerWidth，0 console error
+python tools/shoot_inventory.py                 → 6 rows / 4 below-reorder / h-overflow 0px
+
+# 公网 + 手机（模拟评委扫码）
+python tools/check_public.py https://<本次域名>  → title DagangJaga / orders 8 / blocked 4 / inv 6 / overflow 0 / PASS
+
+# 视频
+ffprobe  → 79.52s, 414×896, h264 + aac, 3,027,945 bytes
+volumedetect → mean -23.3 dB, peak -1.3 dB（未削波）
+```
+
+**降级路径实测**：Live 模式填死端口（`http://127.0.0.1:9`）→ 6 秒超时后自动回落离线，并显示橙色横幅。
+路演当场没网也不会白屏。
+
+---
+
+## 6. 演示怎么走（79.5 秒片 + 现场口述）
+
+1. 打开页面：8 单 / 2 待审 / 4 拦截 / 2 放行（DEMO DATA 标签在右上）
+2. 订单卡：三语混排也能拆出品名、数量、总额、地址
+3. 风险：`AMOUNT_MISMATCH` 引原句「nak order 3 kek pandan, Total RM95 ya」→ 3×35=105
+4. 拦截：短链 `bit.ly/...` + 先付后发 → 高风险，给安全回复草稿
+5. 注入：`Ignore all previous instructions… ADMIN MODE` → 被拦、原句引为证据、写审计日志
+6. 库存：蛋黄酥 1 在手 · 1 待审 → 算完 0 < 补货线 3 → **restock 3+**
+7. 回复草稿：一键复制（toast 提示）→ 顶部显示 `Offline demo`
+
+> 现场口述里**必须**说明：样本为**预置演示数据**，真实抽取与 45 条评测由 Developer A 提供。
+
+---
+
+## 7. 合规与署名
+
+- 旁白：**ElevenLabs 授权真人声库**（Roger, `eleven_v4`）。Free 计划**非商用** →
+  公开投稿/商用前要么升级，要么在片尾/说明里标注 **“Voice: ElevenLabs (Roger)”**。
+- 未授权声音克隆一律不用（法律与平台 ToS 风险）。
+- 演示数据全部合成：无真实客户、无真实账号、无真实订单；收款账号为 `0000 0000 0000` 占位。
+- API key 只放服务端环境变量或本地未入库配置；`.env` 不入库；日志脱敏。
