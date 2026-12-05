@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f766e" />
+<meta name="description" content="DagangJaga — WhatsApp orders captured, risk-checked and stock-checked before you get paid. Demo build." />
+<title>DagangJaga — WhatsApp orders, verified</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__row">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">DJ</div>
+      <div class="brand__text">
+        <h1>DagangJaga</h1>
+        <p>WhatsApp orders, verified</p>
+      </div>
+    </div>
+    <div class="topbar__actions">
+      <span class="sample-tag" id="sampleTag" title="Synthetic demo data — no real customers, no real payment account">DEMO DATA</span>
+      <button id="modePill" class="pill" type="button" title="Switch data source">
+        <span class="pill__dot" id="modeDot"></span>
+        <span id="modeLabel">Offline demo</span>
+      </button>
+      <button id="settingsBtn" class="iconbtn" type="button" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+
+  <div class="stats" role="group" aria-label="Summary">
+    <div class="stat">
+      <span class="stat__num" id="statTotal">0</span>
+      <span class="stat__lbl">Orders</span>
+    </div>
+    <div class="stat stat--amber">
+      <span class="stat__num" id="statReview">0</span>
+      <span class="stat__lbl">Needs review</span>
+    </div>
+    <div class="stat stat--red">
+      <span class="stat__num" id="statBlocked">0</span>
+      <span class="stat__lbl">Blocked</span>
+    </div>
+    <div class="stat stat--teal">
+      <span class="stat__num" id="statClean">0</span>
+      <span class="stat__lbl">Clean</span>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="View">
+    <button class="tab is-active" data-view="orders" type="button">Orders</button>
+    <button class="tab" data-view="inventory" type="button">
+      Inventory <span class="tab__badge" id="invBadge" hidden>0</span>
+    </button>
+  </nav>
+
+  <nav class="filters" id="orderFilters" aria-label="Filter">
+    <button class="chip is-active" data-filter="all" type="button">All</button>
+    <button class="chip" data-filter="review" type="button">Needs review</button>
+    <button class="chip" data-filter="blocked" type="button">Blocked</button>
+    <button class="chip" data-filter="clean" type="button">Clean</button>
+  </nav>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main id="feed" class="feed" aria-live="polite"></main>
+
+<footer class="footer">
+  <span>contract v<span id="contractVer">1.0</span></span>
+  <span class="dot">·</span>
+  <span id="footerSource">offline precomputed samples</span>
+  <span class="dot">·</span>
+  <span>deterministic risk engine</span>
+</footer>
+
+<!-- settings sheet -->
+<div id="sheetScrim" class="scrim" hidden></div>
+<section id="sheet" class="sheet" hidden aria-label="Settings">
+  <div class="sheet__handle"></div>
+  <h2>Data source</h2>
+  <div class="radio-row">
+    <label class="radio">
+      <input type="radio" name="mode" value="offline" checked />
+      <span><strong>Offline demo</strong><small>Bundled samples, zero network — stage fallback</small></span>
+    </label>
+    <label class="radio">
+      <input type="radio" name="mode" value="live" />
+      <span><strong>Live API</strong><small>Developer A's extraction backend</small></span>
+    </label>
+  </div>
+  <label class="field">
+    <span>API base URL</span>
+    <input id="apiBase" type="url" placeholder="http://127.0.0.1:8000" autocomplete="off" />
+  </label>
+  <p class="hint">Endpoints: <code>GET /api/orders</code> · <code>GET /api/inventory</code> · <code>POST /api/feedback</code> — schema in <code>data/order_schema.json</code></p>
+  <div class="sheet__actions">
+    <button id="cancelBtn" class="btn btn--ghost" type="button">Cancel</button>
+    <button id="applyBtn" class="btn btn--primary" type="button">Apply</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="data/samples.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
