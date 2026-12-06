@@ -530,9 +530,8 @@
     var statusChip = (x.status && x.status !== 'ok')
       ? '<span class="meta-line__status">' + esc(x.status) + '</span>' : '';
 
-    var approveLabel = needsConfirm(o) ? 'Confirm & continue'
-      : (lvl === 'low' ? 'Approve & send' : 'Send to review');
-    var approveClass = lvl === 'low' ? 'btn btn--primary' : 'btn btn--primary';
+    var action = (needsConfirm(o) || lvl !== 'low') ? 'review' : 'approve';
+    var approveClass = 'btn btn--primary';
 
     return '<article class="card card--' + esc(shown) + '" data-id="' + esc(o.id) + '">' +
       '<div class="card__head">' +
@@ -559,8 +558,8 @@
         '<div class="raw__text">' + rawHTML + '</div></details>' +
       '<div class="actions">' +
         '<button class="btn btn--danger" data-act="reject" data-id="' + esc(o.id) + '" type="button">Reject</button>' +
-        '<button class="' + approveClass + '" data-act="approve" data-id="' + esc(o.id) + '" type="button">' +
-          esc(approveLabel) + '</button>' +
+        '<button class="' + approveClass + '" data-act="' + action + '" data-id="' + esc(o.id) + '" type="button">' +
+          (action === 'approve' ? 'Approve & send' : (needsConfirm(o) ? 'Confirm & continue' : 'Send to review')) + '</button>' +
       '</div>' +
       '</article>';
   }
