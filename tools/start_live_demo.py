@@ -18,7 +18,7 @@ import urllib.request
 import webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent
-BACKEND = pathlib.Path.home() / ".hermes" / "desktop-attachments" / "dj_backend" / "dagangjaga_backend_integrated"
+BACKEND = pathlib.Path.home() / "Documents" / ".hermes" / "desktop-attachments" / "dj_backend" / "dagangjaga_backend_integrated"
 HOST = "127.0.0.1"
 FRONT_PORT = 8080
 API_PORT = 8000
@@ -44,6 +44,12 @@ def main() -> int:
     # Never bind to LAN/public interfaces; no API key is placed in browser-visible assets.
     env = os.environ.copy()
     env["PYTHONPATH"] = str(BACKEND) + os.pathsep + env.get("PYTHONPATH", "")
+    # Bounded local development CORS origins only; the process binds 127.0.0.1.
+    # This does not add a wildcard or publish the API key.
+    env["CORS_ORIGINS"] = ",".join(sorted(set(filter(None, [
+        env.get("CORS_ORIGINS", ""),
+        "http://127.0.0.1:8080", "http://localhost:8080",
+    ]))))
     procs = []
     try:
         if not reachable(f"http://{HOST}:{API_PORT}/health"):
