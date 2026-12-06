@@ -96,7 +96,87 @@
   }
 
   // ── data source ────────────────────────────────────────
+  /**
+   * Member 4（risk_engine.py）的返回形状适配器。
+   * 他给的是 { order:{flags:[{code,severity,evidence_quote,explanation_en/zh,...}]},
+   *           risk_level, risk_score, injection_detected, advice:{en,zh,ms}, audit:{blocked_fields,...} }
+   * 我们卡片用的是 { risk:{level,score,hits:[{rule_id,severity,title,evidence,detail}]} }。
+   * 形状在这里对齐 ⇒ A 的真接口上线时，前端只需换 URL，不用改渲染。
+   */
+  var CODE_LABEL = {
+    amount_mismatch:   { en: 'Amount does not match', zh: '金额对不上' },
+    suspicious_link:   { en: 'Suspicious link', zh: '可疑链接' },
+    duplicate_proof:   { en: 'Duplicate payment proof', zh: '付款截图重复' },
+    prompt_injection:  { en: 'Prompt injection blocked', zh: '提示词注入已拦截' },
+    urgency_pressure:  { en: 'Customer is rushing you', zh: '客户在催促' },
+    off_platform:      { en: 'Wants to move off platform', zh: '想转到平台外交易' },
+    verbal_abuse:      { en: 'Abusive language', zh: '辱骂/攻击性语言' },
+    stock_insufficient:{ en: 'Not enough stock', zh: '库存不足' }
+  };
+
+  function adaptEngineA(payload) {
+    var a = payload.a || payload;                 // 支持 {a:{...}} 包装和裸 A 返回
+    var ord = a.order || {};
+    var flags = Array.isArray(ord.flags) ? ord.flags : [];
+    var hits = flags.map(function (f) {
+      var label = CODE_LABEL[f.code] || { en: f.code || 'Risk', zh: f.code || '风险' };
+      return {
+        rule_id: f.code,
+        severity: f.severity || 'medium',
+        title: f.explanation_en ? label.en : label.en,
+        evidence: f.evidence_quote || '',
+        detail: f.explanation_zh || f.explanation_en || '',
+        decided_by: f.decided_by || 'code',
+        also_flagged_by: f.also_flagged_by || null
+      };
+    });
+    var items = (ord.items || []).map(function (it) {
+      return {
+        name: it.raw_name || it.name,
+        qty: it.qty, unit: it.unit, sku: it.sku,
+        unit_price: it.unit_price, line_total: it.line_total
+      };
+    });
+    var level = a.risk_level || 'low';
+    return normalizeOrder({
+      id: ord.order_id || payload.id,
+      received_at: payload.received_at,
+      channel: 'whatsapp_group',
+      group: payload.group || '',
+      lang: ord.language || payload.lang,
+      sender: payload.sender || { name: ord.customer_name || 'Unknown sender' },
+      raw_text: payload.raw_text || '',
+      media: payload.media || {},
+      extraction: {
+        status: items.length ? 'ok' : 'failed',
+        items: items,
+        total: (a.amounts && a.amounts.claimed_amount) || (ord.claimed_payment || {}).amount,
+        currency: 'MYR',
+        delivery: ord.delivery || {},
+        confidence: typeof ord.confidence === 'number' ? ord.confidence : 0
+      },
+      risk: {
+        level: level,
+        score: a.risk_score || 0,
+        blocked: !!ord.needs_human && level === 'high',
+        hits: hits,
+        injection_detected: !!a.injection_detected,
+        blocked_fields: (a.audit && a.audit.blocked_fields) || []
+      },
+      reply: a.advice ? { lang: 'en', text: a.advice.en } : null,
+      meta: {
+        engine: 'member4.risk_engine',
+        risk_score: a.risk_score,
+        injection_detected: !!a.injection_detected,
+        blocked_fields: (a.audit && a.audit.blocked_fields) || [],
+        dropped_llm_flags: (a.audit && a.audit.dropped_llm_flags) || []
+      },
+      inventory_delta: payload.inventory_delta || []
+    });
+  }
+
   function normalizeOrder(o) {
+    if (o && (o.a || (o.risk_level && Array.isArray(o.flags)))) return adaptEngineA(o);
     // 宽进严出：后端少字段也不要炸，只标 failed
     var out = {
       id: o && o.id != null ? String(o.id) : ('unknown_' + Math.random().toString(36).slice(2, 8)),
@@ -204,8 +284,8 @@
       '</div>' +
       '<div class="inv__numbers">' +
         '<span><b>' + num(it.on_hand) + '</b> on hand</span>' +
-        '<span>−<b>' + num(r.committed) + '</b> approved</span>' +
-        '<span>−<b>' + num(r.pending) + '</b> pending review</span>' +
+        '<span>' + (r.committed > 0 ? '−' : '') + '<b>' + num(r.committed) + '</b> approved</span>' +
+        '<span>' + (r.pending > 0 ? '−' : '') + '<b>' + num(r.pending) + '</b> pending review</span>' +
         (r.onHold ? '<span class="inv__hold">' + num(r.onHold) + ' on hold (blocked)</span>' : '') +
       '</div>' +
       '<div class="bar"><span class="bar__fill" style="width:' + pct + '%"></span></div>' +
