@@ -38,7 +38,7 @@ python tools/check_public.py <公网URL>       # 手机 + HTTPS + 三视图 PASS
 
 ## C. 本轮已关闭的 8 个失分风险
 
-1. 品牌 OrderPilot ↔ DagangJaga 不一致 → 全局统一（含 server 横幅、视频、README）
+1. 旧品牌名 ↔ DagangJaga 不一致 → 全仓清除（页面 / header / server 横幅 / 视频 / README / **契约标题**），复验 `python tools/check_brand.py` = 0 处
 2. 样本收款账号像真的 → `Maybank 0000 0000 0000 (DEMO account — not for payment)`
 3. 预置数据可能被当成真实客户 → 顶部 `DEMO DATA` + `data_notice` + `producer` 说明
 4. 方案要库存页但前端没有 → 新库存视图 + `/api/inventory` + 库存变化进契约

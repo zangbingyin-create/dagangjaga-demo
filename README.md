@@ -45,7 +45,7 @@
 
 | # | 问题 | 修复 | 实测证据 |
 |---|---|---|---|
-| 1 | 品牌不一致（界面写 OrderPilot，方案写 DagangJaga） | 全局统一 **DagangJaga**：标题 / header / server 横幅 / 视频 / README / 脚本 | `grep -rn 'OrderPilot'` 仅剩 0 处代码命中；页面 title = `DagangJaga — WhatsApp orders, verified` |
+| 1 | 旧品牌名与方案（DagangJaga）不一致（评审指出） | 全仓清除旧品牌字样：页面 / header / server 横幅 / 视频旁白字幕 / README / 契约标题 / 脚本 | `python tools/check_brand.py` → **0 处命中**（`out/_archive/` 过程文件除外，已不交付）；页面 title = `DagangJaga — WhatsApp orders, verified` |
 | 2 | 样本里出现像真的收款账号 | 换成 `Maybank 0000 0000 0000 (DEMO account — not for payment)`（三语一致） | `grep -c 'Maybank 0000 0000 0000' data/samples.json` → 5 |
 | 3 | 演示数据易被当真实客户 | 顶部加 **DEMO DATA** 标签；`inventory.json` 带 `data_notice`；samples `producer` 写明 sample fixtures | 页面 header 可见 `DEMO DATA`；`/api/inventory` 返回 `data_notice` |
 | 4 | 方案要求库存页，前端没有 | 新增 **Inventory 视图** + `GET /api/inventory` + 契约 `inventory_delta` / `InventoryChange` | 库存页 6 SKU、4 条低于补货线；`tools/check_public.py` 断言 `inv rows ≥ 6` |
@@ -121,3 +121,18 @@ volumedetect → mean -23.3 dB, peak -1.3 dB（未削波）
 - 未授权声音克隆一律不用（法律与平台 ToS 风险）。
 - 演示数据全部合成：无真实客户、无真实账号、无真实订单；收款账号为 `0000 0000 0000` 占位。
 - API key 只放服务端环境变量或本地未入库配置；`.env` 不入库；日志脱敏。
+
+## 9. 跨组联调（Member 4 风险引擎 → 本前端）
+
+A/风险模块还没上线前，先用**他的真实输出**验前端：
+
+```bash
+python tools/crosscheck_risk.py                 # 对照：A 引擎 vs 本家 8 条订单，输出一致/不一致
+python tools/export_orders_a.py                 # 跑 A 的 run_checks，导出 data/orders_raw_a.json
+DG_ENGINE=a python server.py --port 8091        # 以 A 的返回形状提供 /api/orders
+python tools/check_a_integration.py --base http://127.0.0.1:8091 --api http://127.0.0.1:8091
+```
+
+实测（2026-12-05）：8 张卡按 A 的形状渲染，等级 `low,low,low,high,medium,low,high,low` 与 A 的
+`risk_level` 完全一致，console 0 error；高风险卡显示 `Blocked — needs a human · 1 rule hit`、
+风险码 `amount_mismatch`、A 的中文解释与原文引用高亮。

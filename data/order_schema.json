@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OrderPilot Extraction Contract",
+  "title": "DagangJaga Extraction Contract",
   "contract_version": "1.1",
   "owner": "Developer B (frontend) proposes, Developer A (backend) produces",
   "note": "前端只依赖本契约。后端字段一旦变更，必须同步升 contract_version 并在 CHANGELOG 里记一行。 | v1.1 (2026-12-06): 已与 Developer A `contracts/order_contract_v1.1.json` 对齐 —— risk_rule_ids 补到 18 个、hit 增加 decided_by、extraction 增加 claimed_payment/calculated_total/needs_human、meta 增加 trace_id/cache_mode/injection_detected/risk_score/blocked_fields。",
