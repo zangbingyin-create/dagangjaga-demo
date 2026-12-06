@@ -2,7 +2,7 @@
 
 > 比赛项目：**DagangJaga**（WhatsApp 群订单审核与抽取）
 > 负责人：Member 3 — Developer B (Frontend & Deployment)
-> 最后更新：2026-12-05
+> 最后更新：2026-12-06（评测报告与评委一页纸已更新）
 
 本目录是 B 侧**可运行、可演示、可复现**的全部产物。评分项逐条对照见
 [`docs/RUBRIC_MAP.md`](docs/RUBRIC_MAP.md)（每一条都指向具体证据文件 / 命令）。
@@ -39,6 +39,7 @@
 | 公网手机实测截图 | `out/mobile_public_inventory.png` `mobile_public_blocked.png` | 走 HTTPS 公网地址拍的 |
 | 二维码（当前链接） | `out/demo_qr.png` | 解码 = `out/LIVE_LINK.md` 里的 URL |
 | **45 条模型评测报告（最新实测版）** | `docs/DagangJaga_45_Case_Evaluation_Report.pdf`（Word 版同目录 `.docx`） | 174,918 B / 2 页；`deepseek-v4-pro` 实测：字段 79/80、风险码 20/20、误报 2/20、注入拦截 5/5、可用草稿 45/45、0/45 fallback；修复前 12/45 fallback 对照见 `source/backend/evaluation/run_20261206_before_fix/` |
+| 评委一页纸（最新实测版） | `docs/DagangJaga_Judge_One_Page_Brief.pdf` | 1 页；含演示二维码、45-case 关键结果、安全边界与可点击来源链接 |
 | 评测原始数据（可复跑） | `source/backend/evaluation/` | `cases.json`（合成 45 条）、`build_cases.py`、`run_eval.py`、`run_20261206/{results.csv,summary.json,metadata.json,run_info.json}` |
 
 `out/_archive/` 里是**过程版本**（旧 50s 片等），不要交、不要引用。
