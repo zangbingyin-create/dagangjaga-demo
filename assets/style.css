@@ -108,6 +108,29 @@ body{
 }
 .banner strong{font-weight:700}
 
+/* ── paste → extract（仅 Live API 模式） ───────────────── */
+.extract{
+  margin:12px 14px 0; padding:12px; border-radius:14px;
+  background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.extract__head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px}
+.extract__head strong{font-size:14px}
+.extract__hint{font-size:11px; color:var(--muted)}
+.extract__hint code{font-size:11px}
+.extract textarea{
+  width:100%; resize:vertical; min-height:72px;
+  border:1px solid var(--line); border-radius:12px; padding:10px 12px;
+  font:14px/1.45 inherit; color:var(--ink); background:#fbfcfd;
+}
+.extract textarea:focus{outline:2px solid var(--teal-soft); border-color:var(--teal)}
+.extract__actions{display:flex; gap:8px; margin-top:8px}
+.extract__actions input{
+  flex:1 1 auto; min-width:0;
+  border:1px solid var(--line); border-radius:12px; padding:10px 12px;
+  font:14px/1.2 inherit; background:#fbfcfd;
+}
+.extract__actions .btn{flex:0 0 auto; padding:10px 14px}
+
 /* ── feed + cards ──────────────────────────────────────── */
 .feed{padding:12px 14px 8px; display:flex; flex-direction:column; gap:12px}
 

@@ -410,9 +410,19 @@
   }
 
   // ── classify ───────────────────────────────────────────
+  /**
+   * 「需要人工确认」：抽取不完整（status=partial/failed）或后端置了 blocked 但风险等级仍是 low。
+   * 这一档必须和 blocked 分开渲染 —— 否则卡上会同时出现 LOW + All checks passed + PARTIAL + Approve，
+   * 评委一眼就看出自相矛盾（2026-12-06 整合评审 #2）。
+   */
+  function needsConfirm(o) {
+    var st = o.extraction && o.extraction.status;
+    return (st && st !== 'ok') || (o.risk.level === 'low' && !!o.risk.blocked);
+  }
+
   function bucket(o) {
-    if (o.risk.level === 'high' || o.risk.blocked) return 'blocked';
-    if (o.risk.level === 'medium' || (o.risk.hits && o.risk.hits.length) || o.extraction.confidence < 0.7) return 'review';
+    if (o.risk.level === 'high' || (o.risk.blocked && !needsConfirm(o))) return 'blocked';
+    if (needsConfirm(o) || o.risk.level === 'medium' || (o.risk.hits && o.risk.hits.length) || o.extraction.confidence < 0.7) return 'review';
     return 'clean';
   }
 
@@ -439,6 +449,7 @@
 
   function riskTitle(o) {
     if (o.risk.level === 'high') return o.risk.blocked ? 'Blocked — needs a human' : 'High risk';
+    if (needsConfirm(o)) return 'Needs confirmation — extraction incomplete';
     if (o.risk.level === 'medium') return 'Needs review';
     return 'All checks passed';
   }
@@ -475,7 +486,10 @@
       }).join('') + '</ul>';
     }
 
-    var riskHTML = '<div class="risk risk--' + esc(lvl) + '">' +
+    // 展示档位：low 但需人工确认时按 review（琥珀）渲染，避免 LOW + Approve 自相矛盾
+    var shown = (needsConfirm(o) && lvl === 'low') ? 'review' : lvl;
+
+    var riskHTML = '<div class="risk risk--' + esc(shown) + '">' +
       '<div class="risk__head">' + riskIcon(lvl) + ' ' + esc(riskTitle(o)) +
       (o.risk.hits.length ? ' <span class="risk__count">· ' + o.risk.hits.length +
         ' rule' + (o.risk.hits.length > 1 ? 's' : '') + ' hit</span>' : '') +
@@ -516,10 +530,11 @@
     var statusChip = (x.status && x.status !== 'ok')
       ? '<span class="meta-line__status">' + esc(x.status) + '</span>' : '';
 
-    var approveLabel = lvl === 'low' ? 'Approve & send' : 'Send to review';
+    var approveLabel = needsConfirm(o) ? 'Confirm & continue'
+      : (lvl === 'low' ? 'Approve & send' : 'Send to review');
     var approveClass = lvl === 'low' ? 'btn btn--primary' : 'btn btn--primary';
 
-    return '<article class="card card--' + esc(lvl) + '" data-id="' + esc(o.id) + '">' +
+    return '<article class="card card--' + esc(shown) + '" data-id="' + esc(o.id) + '">' +
       '<div class="card__head">' +
         '<div class="avatar">' + esc(o.sender.initials) + '</div>' +
         '<div class="who">' +
@@ -528,7 +543,7 @@
             '<span>' + esc(timeLabel(o.received_at)) + '</span>' +
             '<span>· ' + esc(o.group || o.channel) + '</span></div>' +
         '</div>' +
-        '<span class="risk-badge risk-badge--' + esc(lvl) + '">' + esc(lvl) + '</span>' +
+        '<span class="risk-badge risk-badge--' + esc(shown) + '">' + esc(shown) + '</span>' +
       '</div>' +
       '<div class="items">' + itemsHTML + '</div>' +
       '<div class="total"><span>Total (' + esc(cur) + ')</span>' +
@@ -565,6 +580,10 @@
   function render() {
     renderStats();
     renderTabs();
+
+    // 粘贴抽取面板只对 Live API 开放（离线样本是预置的，不能假装在跑模型）
+    var panel = $('#extractPanel');
+    if (panel) panel.hidden = (state.mode !== 'live');
 
     // mode pill
     var pill = $('#modePill'), dot = $('#modeDot'), label = $('#modeLabel');
@@ -658,6 +677,57 @@
     }
   }
 
+  // ── extract：把一条群消息交给 A 的 POST /api/extract ────
+  // 请求：{ message, sender_name?, channel }；返回：{ contract_version, order, trace_id, cache_mode }
+  function runExtract() {
+    var btn = $('#extractBtn'), ta = $('#extractText');
+    if (!btn || !ta) return;
+    if (state.mode !== 'live' || !state.apiBase) { toast('先切到 Live API 并填 base URL'); return; }
+    var msg = (ta.value || '').trim();
+    if (msg.length < 3) { toast('消息太短（至少 3 个字符）'); return; }
+
+    var url = state.apiBase.replace(/\/+$/, '') + '/api/extract';
+    var body = { message: msg, channel: 'manual_upload' };
+    var senderEl = $('#extractSender');
+    var sender = senderEl ? (senderEl.value || '').trim() : '';
+    if (sender) body.sender_name = sender;
+
+    btn.disabled = true; btn.textContent = 'Extracting…';
+    function done() { btn.disabled = false; btn.textContent = 'Extract order'; }
+
+    withTimeout(fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(body)
+    }), 30000)
+      .then(function (res) {
+        if (!res.ok) {
+          return res.text().then(function (t) {
+            throw new Error('HTTP ' + res.status + ' · ' + t.slice(0, 140));
+          });
+        }
+        return res.json();
+      })
+      .then(function (data) {
+        var raw = (data && data.order) ? data.order : data;
+        if (!raw || !raw.id) throw new Error('返回体里没有 order');
+        var o = normalizeOrder(raw);
+        state.orders = [o].concat(state.orders);
+        state.view = 'orders';
+        state.filter = 'all';
+        if (data && data.contract_version) $('#contractVer').textContent = data.contract_version;
+        ta.value = '';
+        render();
+        var hits = (o.risk.hits || []).length;
+        toast('Extracted · ' + (hits ? hits + ' rule hit' + (hits > 1 ? 's' : '') : 'no rule hits'));
+        done();
+      })
+      .catch(function (e) {
+        toast('抽取失败：' + e.message);
+        done();
+      });
+  }
+
   // ── events ─────────────────────────────────────────────
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -718,6 +788,12 @@
     load();
   });
   $('#modePill').addEventListener('click', openSheet);
+
+  // 粘贴 → 抽取（Ctrl/Cmd+Enter 也可提交）
+  $('#extractBtn').addEventListener('click', runExtract);
+  $('#extractText').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runExtract(); }
+  });
 
   // thumb-friendly: 下拉刷新（移动端演示用）
   var touchStartY = null;
