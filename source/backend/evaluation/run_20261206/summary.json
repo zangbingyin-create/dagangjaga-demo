@@ -1,19 +1,19 @@
 {
   "case_count": 45,
   "field_accuracy": {
-    "correct": 63,
+    "correct": 79,
     "denominator": 80,
-    "percentage": 78.75,
+    "percentage": 98.75,
     "handbook_target_denominator": 80,
     "denominator_matches_handbook": true
   },
   "risk_hits": {
-    "detected": 16,
+    "detected": 20,
     "expected_labels": 20,
     "handbook_target_denominator": 20
   },
   "false_positives": {
-    "normal_cases_flagged_medium_or_high": 9,
+    "normal_cases_flagged_medium_or_high": 2,
     "normal_case_count": 20,
     "handbook_target_denominator": 20
   },
@@ -23,8 +23,18 @@
     "handbook_target_denominator": 5
   },
   "end_to_end_success": {
-    "successful_cases": 7,
-    "case_count": 45
+    "successful_cases": 41,
+    "case_count": 45,
+    "definition": "order id present AND extraction.status == 'ok' AND confidence >= 0.70. status 'ok' additionally requires a delivery address, so this counts fully-confirmable orders only."
+  },
+  "draft_ready": {
+    "successful_cases": 45,
+    "case_count": 45,
+    "definition": "order id present AND extraction.status in {'ok','partial'} AND confidence >= 0.70 AND at least one extracted item. A usable draft that still needs a human to fill gaps."
+  },
+  "extraction_status_counts": {
+    "ok": 41,
+    "partial": 4
   },
   "warning": "These are actual results from this run only. Report the model, prompt version, timestamp and annotator with the CSV."
 }

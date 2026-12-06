@@ -23,6 +23,17 @@ class Settings:
     model: str = os.getenv("DEEPSEEK_MODEL", "deepseek-flash").strip()
     base_url: str = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
     timeout_seconds: float = float(os.getenv("DEEPSEEK_TIMEOUT_SECONDS", "6"))
+    # Structured JSON extraction does not need a reasoning trace. Reasoning models
+    # (observed on deepseek-flash) can spend the whole max_tokens budget on
+    # reasoning_content and return content="" with finish_reason="length", which
+    # silently degraded extraction to the rule-based fallback. Disabled by default;
+    # set DISABLE_THINKING=false to restore the provider's default behaviour.
+    disable_thinking: bool = os.getenv("DISABLE_THINKING", "true").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
     backup_api_key: str = os.getenv("BACKUP_API_KEY", "").strip()
     backup_base_url: str = os.getenv("BACKUP_BASE_URL", "").strip()
     backup_model: str = os.getenv("BACKUP_MODEL", "").strip()

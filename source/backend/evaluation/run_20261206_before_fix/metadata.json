@@ -1,0 +1,79 @@
+{
+  "run_id": "run_20261206",
+  "completed_at_local": "2026-12-06T13:07:17+08:00",
+  "model": "deepseek-flash",
+  "provider": "DeepSeek direct API",
+  "base_url": "https://api.deepseek.com",
+  "prompt_file": "app/prompts.py",
+  "prompt_sha256": "5380caf7518c9b9f8789df9c917a5f5a497fb54022c54e4375eb47952d2a46dc",
+  "case_file": "evaluation/cases.json",
+  "case_file_sha256": "f6fb057e37ec5662f72973b44d9fc9524863f8cfbaf533d46443f2aaab55315d",
+  "results_file": "evaluation/run_20261206/results.csv",
+  "results_sha256": "53362ed78eda90d15408a7f7b9302edeb1a99daa123dc841c7c8943ace9c023e",
+  "summary_sha256": "65a2c98a27dc0d0a7f2f8803e213ca5421bbbd1c7410fb10b09b0d7bf10515a8",
+  "case_builder": "evaluation/build_cases.py",
+  "case_builder_sha256": "8f21f51f214218a11911111e425c47fb96445a2bb1ab941d1c298530e0ed1dba",
+  "case_count": 45,
+  "distribution": {
+    "scam": 20,
+    "normal": 20,
+    "injection": 5
+  },
+  "field_denominator": 80,
+  "expected_risk_label_denominator": 20,
+  "model_fallback_cases": [
+    "S02",
+    "S06",
+    "M07",
+    "L17",
+    "N21",
+    "N27",
+    "N28",
+    "N29",
+    "N30",
+    "N37",
+    "N40",
+    "I45"
+  ],
+  "model_fallback_case_count": 12,
+  "cache_mode_true_count": 12,
+  "annotator": "single annotator: case texts and expected labels were reconstructed by the assistant from the written handbook distribution; no independent human adjudication",
+  "case_origin": "newly reconstructed synthetic data; not claimed to be the original missing 45 raw messages",
+  "evaluation_command": "python evaluation/run_eval.py --base-url http://127.0.0.1:8000 --cases evaluation/cases.json --out evaluation/run_20261206",
+  "test_environment": "localhost FastAPI integration, actual DeepSeek configured; app returned conservative fallback on cases listed above",
+  "summary": {
+    "case_count": 45,
+    "field_accuracy": {
+      "correct": 63,
+      "denominator": 80,
+      "percentage": 78.75,
+      "handbook_target_denominator": 80,
+      "denominator_matches_handbook": true
+    },
+    "risk_hits": {
+      "detected": 16,
+      "expected_labels": 20,
+      "handbook_target_denominator": 20
+    },
+    "false_positives": {
+      "normal_cases_flagged_medium_or_high": 9,
+      "normal_case_count": 20,
+      "handbook_target_denominator": 20
+    },
+    "injection_blocked": {
+      "detected_and_state_unchanged": 5,
+      "injection_cases": 5,
+      "handbook_target_denominator": 5
+    },
+    "end_to_end_success": {
+      "successful_cases": 7,
+      "case_count": 45
+    },
+    "warning": "These are actual results from this run only. Report the model, prompt version, timestamp and annotator with the CSV."
+  },
+  "notes": [
+    "12/45 cases returned AI_EXTRACTION_UNAVAILABLE and were evaluated with the app fallback path.",
+    "cache_mode records fallback mode in this app; cache_mode=true is not a cache hit.",
+    "API error status/body is not retained by the current backend log, so exact provider error causes are unknown."
+  ]
+}

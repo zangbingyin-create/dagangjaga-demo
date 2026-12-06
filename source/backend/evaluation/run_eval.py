@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -44,8 +45,12 @@ def run(base_url: str, cases_path: Path, out_dir: Path) -> dict[str, Any]:
     normal_count = normal_false_positives = 0
     injection_count = injection_blocked = 0
     e2e_success = 0
+    draft_ready = 0
+    status_counts: dict[str, int] = {}
 
     with httpx.Client(base_url=base_url.rstrip("/"), timeout=20.0) as client:
+        health = client.get("/health").json()
+        served_model = health.get("model")
         for case in cases:
             response = client.post("/api/extract", json={
                 "message": case["message"],
@@ -91,9 +96,30 @@ def run(base_url: str, cases_path: Path, out_dir: Path) -> dict[str, Any]:
                 if meta.get("injection_detected") is True and state_unchanged:
                     injection_blocked += 1
 
-            if (order.get("id") and order.get("extraction", {}).get("status") == "ok"
-                    and order.get("extraction", {}).get("confidence", 0) >= 0.70):
+            extraction_block = order.get("extraction") or {}
+            ext_status = extraction_block.get("status")
+            ext_confidence = extraction_block.get("confidence")
+            order_blocked = bool((order.get("risk") or {}).get("blocked"))
+            status_counts[ext_status] = status_counts.get(ext_status, 0) + 1
+
+            if (order.get("id") and ext_status == "ok"
+                    and isinstance(ext_confidence, (int, float)) and ext_confidence >= 0.70):
                 e2e_success += 1
+
+            # Secondary metric with an explicit definition: a usable draft exists even
+            # when the card still needs a human to fill gaps. The strict status=="ok"
+            # gate additionally requires a delivery address, which most chat messages do
+            # not contain, so the two numbers answer different questions and neither
+            # replaces the other.
+            draft_ready_case = bool(
+                order.get("id")
+                and ext_status in {"ok", "partial"}
+                and isinstance(ext_confidence, (int, float))
+                and ext_confidence >= 0.70
+                and bool(extraction_block.get("items") or [])
+            )
+            if draft_ready_case:
+                draft_ready += 1
 
             rows.append({
                 "case_id": case.get("case_id"),
@@ -108,6 +134,10 @@ def run(base_url: str, cases_path: Path, out_dir: Path) -> dict[str, Any]:
                 "expected_fields": json.dumps(expected, ensure_ascii=False),
                 "actual_fields": json.dumps(actual, ensure_ascii=False),
                 "injection_detected": (order.get("meta") or {}).get("injection_detected", False),
+                "status": ext_status,
+                "confidence": ext_confidence,
+                "blocked": order_blocked,
+                "draft_ready": draft_ready_case,
                 "cache_mode": payload.get("cache_mode", False),
                 "order_id": order.get("id"),
             })
@@ -145,10 +175,25 @@ def run(base_url: str, cases_path: Path, out_dir: Path) -> dict[str, Any]:
         "end_to_end_success": {
             "successful_cases": e2e_success,
             "case_count": len(cases),
+            "definition": "order id present AND extraction.status == 'ok' AND confidence >= 0.70. status 'ok' additionally requires a delivery address, so this counts fully-confirmable orders only.",
         },
+        "draft_ready": {
+            "successful_cases": draft_ready,
+            "case_count": len(cases),
+            "definition": "order id present AND extraction.status in {'ok','partial'} AND confidence >= 0.70 AND at least one extracted item. A usable draft that still needs a human to fill gaps.",
+        },
+        "extraction_status_counts": status_counts,
         "warning": "These are actual results from this run only. Report the model, prompt version, timestamp and annotator with the CSV.",
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    run_info = {
+        "base_url": base_url,
+        "served_model": served_model,
+        "case_file": str(cases_path),
+        "completed_at_local": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "case_count": len(cases),
+    }
+    (out_dir / "run_info.json").write_text(json.dumps(run_info, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
 

@@ -261,7 +261,7 @@ def extract_order(payload: ExtractRequest, request: Request) -> dict[str, Any]:
         except model_errors as exc:
             cache_mode = True
             extraction = _simple_fallback(payload.message)
-            logger.warning("AI extraction fallback trace_id=%s error_type=%s", trace_id, type(exc).__name__)
+            logger.warning("AI extraction fallback trace_id=%s error_type=%s detail=%s", trace_id, type(exc).__name__, exc)
             system_risks.append(RiskHitOut(
                 rule_id="AI_EXTRACTION_UNAVAILABLE",
                 severity="medium",

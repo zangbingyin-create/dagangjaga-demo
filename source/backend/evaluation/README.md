@@ -18,7 +18,8 @@
 - Risk hits: expected risk codes detected / 20 expected risk labels (one per scam case).
 - False positives: normal cases marked medium-or-higher / 20 normal cases.
 - Injection blocked: injection detected AND order/payment state unchanged / 5.
-- Evaluator end-to-end proxy: extraction status is `ok` AND confidence ≥ 0.70 / 45. This is the evaluator’s status/confidence proxy, **not** a UI-based human confirmation study.
+- Fully confirmable orders: extraction status is `ok` AND confidence ≥ 0.70 / 45. `status=ok` additionally requires a delivery address, so this counts only orders that need no human gap-filling.
+- Usable draft: status `ok` or `partial`, at least one extracted item, confidence ≥ 0.70 / 45. Reported separately and never substituted for the stricter metric above.
 
 ## Reproduce
 
@@ -33,6 +34,21 @@ Model-backed runs require a privately supplied `DEEPSEEK_API_KEY`. Never package
 
 ## Measured run
 
-The submission includes `run_20261206/` with `results.csv`, `summary.json`, and `metadata.json`. That run used `deepseek-flash`; 12/45 cases returned `AI_EXTRACTION_UNAVAILABLE` and were measured using the fallback path. The backend log records only the exception class, so the precise provider HTTP status/body is unknown. The updated report lists measured results, misses, false positives, and limitations.
+The submission includes two runs:
+
+- `run_20261206/` — the reported run, `deepseek-v4-pro`, 0/45 fallback: field accuracy 79/80, risk labels 20/20, false-positive normal cases 2/20, injection blocked 5/5, fully confirmable orders 41/45, usable draft 45/45.
+- `run_20261206_before_fix/` — kept as evidence for the defect described below: `deepseek-flash`, 12/45 fallback, field accuracy 63/80.
+
+### Defect found by measuring, and fixed
+
+`deepseek-flash` is a reasoning model. On 12/45 cases it answered HTTP 200 with an empty `content` field because the reasoning trace consumed the whole `max_tokens` budget (`finish_reason=length`, `completion_tokens=1200`, `reasoning_tokens=1200`). The API layer then degraded silently to the deterministic fallback, which cost field accuracy and risk recall.
+
+Three changes, each covered by `tests/test_deepseek_thinking.py`:
+
+1. Structured extraction sends `thinking={"type": "disabled"}` — a schema-bound JSON task needs no reasoning trace (measured: 1200 reasoning tokens and 2–10 s became 0 tokens and ~1 s).
+2. An empty reply is retried once before falling back.
+3. The fallback log records `finish_reason` and token usage instead of only the exception class, so the next occurrence is diagnosable from the log.
+
+`deepseek-v4-pro` is now the configured model (`DEEPSEEK_MODEL`). Set `DISABLE_THINKING=false` to restore the provider default.
 
 Never present placeholder or expected values as measured results. State the synthetic reconstruction and single-annotator limitations whenever quoting these scores.

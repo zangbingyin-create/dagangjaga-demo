@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import TypeVar, Type
 
@@ -11,6 +12,15 @@ from app.config import settings
 from app.prompts import REPAIR_SYSTEM_PROMPT
 
 T = TypeVar("T", bound=BaseModel)
+
+logger = logging.getLogger(__name__)
+
+EMPTY_CONTENT_MARKER = "Model returned an empty JSON response"
+
+
+def _is_empty_content_error(exc: Exception) -> bool:
+    """True when the model replied 200 with no content (typical of reasoning eating max_tokens)."""
+    return isinstance(exc, ModelRequestFailed) and EMPTY_CONTENT_MARKER in str(exc)
 
 
 class DeepSeekUnavailable(RuntimeError):
@@ -37,7 +47,7 @@ class DeepSeekService:
             raise DeepSeekUnavailable("DEEPSEEK_API_KEY is not configured")
 
         started = time.perf_counter()
-        raw, used_model = self._request_with_failover(system_prompt, user_prompt, max_tokens=max_tokens)
+        raw, used_model = self._request_json(system_prompt, user_prompt, max_tokens=max_tokens)
         elapsed_ms = int((time.perf_counter() - started) * 1000)
 
         try:
@@ -51,7 +61,7 @@ class DeepSeekService:
                 f"Invalid output:\n{raw[:6000]}"
             )
             started = time.perf_counter()
-            repaired, repair_model = self._request_with_failover(
+            repaired, repair_model = self._request_json(
                 REPAIR_SYSTEM_PROMPT + "\n\n" + system_prompt,
                 repair_user,
                 max_tokens=max_tokens,
@@ -59,6 +69,24 @@ class DeepSeekService:
             elapsed_ms += int((time.perf_counter() - started) * 1000)
             parsed = self._parse_and_validate(repaired, schema)
             return parsed, elapsed_ms, repair_model
+
+    def _request_json(self, system_prompt: str, user_prompt: str, max_tokens: int) -> tuple[str, str]:
+        """Fetch the model's JSON content, retrying once if the reply body was empty.
+
+        Thinking is disabled for structured extraction (see Settings.disable_thinking),
+        but a reasoning model can still return ``content=""`` non-deterministically.
+        One bounded retry keeps the request on the model path instead of silently
+        degrading to the rule-based fallback, which costs real accuracy.
+        """
+        attempts = 2
+        for attempt in range(1, attempts + 1):
+            try:
+                return self._request_with_failover(system_prompt, user_prompt, max_tokens=max_tokens)
+            except ModelRequestFailed as exc:
+                if not _is_empty_content_error(exc) or attempt == attempts:
+                    raise
+                logger.warning("retrying once after empty model content: %s", exc)
+        raise ModelRequestFailed(EMPTY_CONTENT_MARKER)  # pragma: no cover - loop always returns or raises
 
     def _request_with_failover(self, system_prompt: str, user_prompt: str, max_tokens: int) -> tuple[str, str]:
         try:
@@ -107,22 +135,44 @@ class DeepSeekService:
             "max_tokens": max_tokens,
             "stream": False,
         }
+        if settings.disable_thinking:
+            # Reasoning traces are useless for schema-bound extraction and can consume
+            # the entire max_tokens budget, leaving content empty (measured: 1200/1200
+            # reasoning tokens, finish_reason=length, content=""). Providers that do not
+            # know this field answer HTTP 400, so fall back to the plain payload below.
+            payload["thinking"] = {"type": "disabled"}
         response = httpx.post(
             endpoint,
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json=payload,
             timeout=settings.timeout_seconds,
         )
+        if response.status_code == 400 and "thinking" in payload:
+            payload.pop("thinking", None)
+            response = httpx.post(
+                endpoint,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload,
+                timeout=settings.timeout_seconds,
+            )
         if response.status_code >= 400:
             # Include status only; do not log credentials or customer text.
             raise ModelRequestFailed(f"Model endpoint returned HTTP {response.status_code}")
         try:
             body = response.json()
-            content = body["choices"][0]["message"]["content"]
+            choice = body["choices"][0]
+            content = choice["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise ModelRequestFailed("Model endpoint returned an unexpected response shape") from exc
         if not isinstance(content, str) or not content.strip():
-            raise ModelRequestFailed("Model returned an empty JSON response")
+            usage = body.get("usage") or {}
+            details = usage.get("completion_tokens_details") or {}
+            raise ModelRequestFailed(
+                f"{EMPTY_CONTENT_MARKER} "
+                f"(finish_reason={choice.get('finish_reason')!r}, "
+                f"completion_tokens={usage.get('completion_tokens')}, "
+                f"reasoning_tokens={details.get('reasoning_tokens')})"
+            )
         return content.strip()
 
     @staticmethod

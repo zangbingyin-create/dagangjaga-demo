@@ -67,7 +67,7 @@ The handbook Appendix B uses `order_id`, `language`, `raw_name`, `claimed_paymen
 
 The current frontend JS renders generic `risk.hits[].rule_id` strings, but its v1.0 JSON Schema enum does not include the handbook's `URGENCY_PRESSURE`, `OFF_PLATFORM`, and `VERBAL_ABUSE` categories. The backend contract file in `contracts/order_contract_v1.1.json` records the extension. Developer B must update the frontend schema and confirm contract v1.1 before integration is considered complete.
 
-The source handbook says `deepseek-chat` with JSON mode and temperature 0.2. The current public DeepSeek API docs list model IDs `deepseek-flash` and `deepseek-v4-pro`; this starter therefore defaults to `deepseek-flash`. Set `DEEPSEEK_MODEL` to a model actually enabled for your API account. Confirm the model choice with the team and record the final model name in the disclosure.
+The source handbook says `deepseek-chat` with JSON mode and temperature 0.2. The current public DeepSeek API docs list model IDs `deepseek-flash` and `deepseek-v4-pro`; this project therefore defaults to `deepseek-v4-pro`, which measured best on the 45-case set (see `evaluation/README.md`). `deepseek-flash` is a reasoning model: it spent the whole `max_tokens` budget on reasoning tokens and returned empty content on 12/45 cases, so structured extraction now also sends `thinking={"type": "disabled"}`. Set `DEEPSEEK_MODEL` to a model actually enabled for your API account. Confirm the model choice with the team and record the final model name in the disclosure.
 
 The product prices in `data/product_catalog.json` are copied from the frontend's synthetic demo samples. They are demonstration fixtures, not a verified live merchant price list. Replace them with the approved project catalogue before claiming real-world reconciliation.
 
@@ -77,7 +77,7 @@ The product prices in `data/product_catalog.json` are copied from the frontend's
 pytest -q
 ```
 
-The uploaded handbook’s Appendix D specifies the 45-case composition and labelling format but does not provide the original raw chat texts. `evaluation/cases.json` is therefore a reconstructed synthetic set created with user authorization; it is not claimed to reproduce the original messages. Expected labels were created by one annotator and have no independent second review. The measured run is recorded in `evaluation/run_20261206/`; interpret its scores with these provenance and fallback limitations.
+The uploaded handbook’s Appendix D specifies the 45-case composition and labelling format but does not provide the original raw chat texts. `evaluation/cases.json` is therefore a reconstructed synthetic set created with user authorization; it is not claimed to reproduce the original messages. Expected labels were created by one annotator and have no independent second review. The reported run is recorded in `evaluation/run_20261206/` (deepseek-v4-pro: field accuracy 79/80, risk labels 20/20, false positives 2/20, 0/45 fallback) and the pre-fix run in `evaluation/run_20261206_before_fix/`; interpret both with the provenance and single-annotator limitations.
 
 ## Evaluation runner
 
