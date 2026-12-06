@@ -1,0 +1,8 @@
+[
+  {"sku": "CK-ALM-500", "name": "Almond Cookies (500g)", "unit": "box", "unit_price": 35.0, "aliases": ["almond cookies", "cookies almond"]},
+  {"sku": "CK-BRN-BOX", "name": "Chocolate Brownie Box", "unit": "box", "unit_price": 48.0, "aliases": ["chocolate brownie", "brownie box"]},
+  {"sku": "CK-BTR-PCK", "name": "Butter Cookies (pack)", "unit": "pack", "unit_price": 22.0, "aliases": ["butter cookies", "cookies butter"]},
+  {"sku": "CK-PIN-1", "name": "Pineapple Tart (box)", "unit": "box", "unit_price": 42.0, "aliases": ["pineapple tart", "凤梨酥"]},
+  {"sku": "CK-YOL-1", "name": "Salted Yolk Pastry (box)", "unit": "box", "unit_price": 38.0, "aliases": ["salted yolk pastry", "蛋黄酥"]},
+  {"sku": "CK-PDN-WHL", "name": "Pandan Layer Cake (whole)", "unit": "cake", "unit_price": 35.0, "aliases": ["pandan layer cake", "kek pandan"]}
+]

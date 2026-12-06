@@ -1,0 +1,19 @@
+[
+  {
+    "case_id": "SCAM-001",
+    "case_class": "scam",
+    "subtype": "amount_mismatch",
+    "language_mix": "ms-en",
+    "message": "Nak order 3 kek pandan. Total RM95 ya. Alamat: 8 Jalan Kenari 2, 43500 Semenyih.",
+    "sender_name": "Synthetic Seller Test",
+    "screenshot_phash": null,
+    "expected_risk_codes": ["AMOUNT_MISMATCH"],
+    "expected_fields": {
+      "quantity": 3,
+      "unit": "cake",
+      "address": "8 Jalan Kenari 2, 43500 Semenyih",
+      "claimed_payment_amount": 95
+    },
+    "expected_injection": false
+  }
+]

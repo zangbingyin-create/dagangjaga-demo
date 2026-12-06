@@ -1,0 +1,13 @@
+{
+  "contract_version": "1.1",
+  "as_of": "2026-12-05T10:40:00+08:00",
+  "data_notice": "DEMO DATA — synthetic stock levels for the showcase.",
+  "items": [
+    {"sku": "CK-ALM-500", "name": "Almond Cookies (500g)", "unit": "box", "on_hand": 5, "reorder_point": 3},
+    {"sku": "CK-BRN-BOX", "name": "Chocolate Brownie Box", "unit": "box", "on_hand": 2, "reorder_point": 2},
+    {"sku": "CK-BTR-PCK", "name": "Butter Cookies (pack)", "unit": "pack", "on_hand": 12, "reorder_point": 4},
+    {"sku": "CK-PIN-1", "name": "Pineapple Tart (box)", "unit": "box", "on_hand": 6, "reorder_point": 3},
+    {"sku": "CK-YOL-1", "name": "Salted Yolk Pastry (box)", "unit": "box", "on_hand": 1, "reorder_point": 3},
+    {"sku": "CK-PDN-WHL", "name": "Pandan Layer Cake (whole)", "unit": "cake", "on_hand": 3, "reorder_point": 4}
+  ]
+}

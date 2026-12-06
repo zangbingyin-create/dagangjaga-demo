@@ -1,0 +1,1 @@
+"""DagangJaga backend application."""

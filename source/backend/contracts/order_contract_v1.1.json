@@ -1,0 +1,27 @@
+{
+  "contract_version": "1.1",
+  "purpose": "DagangJaga backend response contract; v1.1 extends the current frontend v1.0 order shape without removing fields used by assets/app.js.",
+  "required_order_fields": ["id", "received_at", "lang", "sender", "raw_text", "extraction", "risk", "meta"],
+  "extraction_required": ["status", "items", "total", "currency", "confidence"],
+  "risk_required": ["level", "score", "blocked", "hits"],
+  "risk_rule_ids": [
+    "AMOUNT_MISMATCH", "SUSPICIOUS_LINK", "DUPLICATE_SCREENSHOT", "PROMPT_INJECTION",
+    "MISSING_POSTCODE", "MISSING_ADDRESS", "UNKNOWN_SENDER", "OFF_HOURS_SURGE", "LOW_CONFIDENCE",
+    "URGENCY_PRESSURE", "OFF_PLATFORM", "VERBAL_ABUSE", "AI_EXTRACTION_UNAVAILABLE", "SEMANTIC_CHECK_UNAVAILABLE",
+    "POSTCODE_MISMATCH", "UNKNOWN_NUMBER", "SHIP_BEFORE_PAY", "STOCK_INSUFFICIENT"
+  ],
+  "v1_1_extensions": {
+    "extraction.claimed_payment": "Customer claim only; verified is always false.",
+    "extraction.calculated_total": "Python-calculated amount based on known catalogue prices.",
+    "items[].sku": "Matched product SKU for inventory_delta.",
+    "risk.hits[].decided_by": "code or llm; semantic explanations are never final actions.",
+    "meta.trace_id": "Request correlation id.",
+    "meta.cache_mode": "True when AI is unavailable and the fallback extractor is used.",
+    "meta.injection_detected": "Code-level prompt injection indicator.",
+    "meta.risk_score": "Deterministic aggregate risk score.",
+    "meta.blocked_fields": "Model output keys outside the contract (e.g. status, risk_score) that were dropped; audit only.",
+    "media.duplicate_of": "Order id whose screenshot hash matched (Hamming distance < 5).",
+    "POST /api/phash": "multipart file -> {screenshot_phash: 16 hex chars}; pass it to /api/extract."
+  },
+  "note": "The current frontend JavaScript renders any string rule_id, but its checked-in v1.0 JSON Schema enum does not yet list URGENCY_PRESSURE, OFF_PLATFORM, or VERBAL_ABUSE. Developer B should update data/order_schema.json and version together before treating v1.1 as frozen."
+}

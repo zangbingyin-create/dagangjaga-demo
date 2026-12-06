@@ -1,0 +1,530 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DagangJaga Extraction Contract",
+  "contract_version": "1.1",
+  "owner": "Developer B (frontend) proposes, Developer A (backend) produces",
+  "note": "前端只依赖本契约。后端字段一旦变更，必须同步升 contract_version 并在 CHANGELOG 里记一行。 | v1.1 (2026-12-06): 已与 Developer A `contracts/order_contract_v1.1.json` 对齐 —— risk_rule_ids 补到 18 个、hit 增加 decided_by、extraction 增加 claimed_payment/calculated_total/needs_human、meta 增加 trace_id/cache_mode/injection_detected/risk_score/blocked_fields。",
+  "envelope": {
+    "type": "object",
+    "required": [
+      "contract_version",
+      "orders"
+    ],
+    "properties": {
+      "contract_version": {
+        "type": "string",
+        "example": "1.0"
+      },
+      "generated_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "orders": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/order"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "order": {
+      "type": "object",
+      "required": [
+        "id",
+        "received_at",
+        "lang",
+        "sender",
+        "raw_text",
+        "extraction",
+        "risk"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "example": "ord_0001",
+          "description": "全局唯一，前端用它做 key 与幂等"
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "带时区，前端只做本地化显示"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "whatsapp_group",
+            "whatsapp_dm",
+            "manual_upload"
+          ],
+          "default": "whatsapp_group"
+        },
+        "group": {
+          "type": "string",
+          "description": "来源群名，用于多群多店场景"
+        },
+        "lang": {
+          "type": "string",
+          "enum": [
+            "ms",
+            "en",
+            "zh",
+            "ta",
+            "mixed"
+          ],
+          "description": "检测到的消息主语言"
+        },
+        "sender": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "E.164 优先（+60...）；拿不到就 null（v1.1 修：原写 string 但允许 null，自相矛盾）"
+            },
+            "initials": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 2,
+              "description": "前端头像用；后端没算就 null，前端自己取首字母"
+            }
+          }
+        },
+        "raw_text": {
+          "type": "string",
+          "description": "原始消息全文。前端「Show original」直接展示，永不改写"
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "screenshot_phash": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "16 位十六进制感知哈希"
+            },
+            "duplicate_of": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "命中重复时，指向已存在的 order id"
+            }
+          }
+        },
+        "extraction": {
+          "type": "object",
+          "required": [
+            "status",
+            "items",
+            "total",
+            "currency",
+            "confidence"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "partial",
+                "failed"
+              ],
+              "description": "partial = 缺必要字段（地址/数量），failed = 抽不出商品行"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "qty",
+                  "line_total"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "qty": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "unit_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "line_total": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sku": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "total": {
+              "type": "number",
+              "description": "以明细重算为准；与客户自报不一致时由风险引擎报 AMOUNT_MISMATCH"
+            },
+            "currency": {
+              "type": "string",
+              "default": "MYR"
+            },
+            "delivery": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "postcode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "马来西亚必须 5 位；缺失触发 MISSING_POSTCODE"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "courier",
+                    "pickup",
+                    "self_collect",
+                    "unknown"
+                  ]
+                }
+              }
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "低于 0.70 前端会打黄标"
+            },
+            "claimed_payment": {
+              "type": "object",
+              "description": "客户声称的付款（客户口径，verified 恒为 false，不代表到账）",
+              "properties": {
+                "amount": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "channel": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "claimed": {
+                  "type": "boolean"
+                },
+                "verified": {
+                  "type": "boolean",
+                  "const": false
+                }
+              },
+              "required": [
+                "claimed",
+                "verified"
+              ]
+            },
+            "calculated_total": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "后端按价目表算出的应付金额"
+            },
+            "needs_human": {
+              "type": "boolean",
+              "description": "后端要求人工复核（缺字段/低置信度）"
+            }
+          }
+        },
+        "risk": {
+          "type": "object",
+          "required": [
+            "level",
+            "hits"
+          ],
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "score": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "blocked": {
+              "type": "boolean",
+              "description": "true = 禁止自动放行，必须人工处理"
+            },
+            "hits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "rule_id",
+                  "severity",
+                  "title",
+                  "evidence"
+                ],
+                "properties": {
+                  "rule_id": {
+                    "type": "string",
+                    "enum": [
+                      "AMOUNT_MISMATCH",
+                      "SUSPICIOUS_LINK",
+                      "DUPLICATE_SCREENSHOT",
+                      "PROMPT_INJECTION",
+                      "MISSING_POSTCODE",
+                      "MISSING_ADDRESS",
+                      "UNKNOWN_SENDER",
+                      "OFF_HOURS_SURGE",
+                      "LOW_CONFIDENCE",
+                      "URGENCY_PRESSURE",
+                      "OFF_PLATFORM",
+                      "VERBAL_ABUSE",
+                      "AI_EXTRACTION_UNAVAILABLE",
+                      "SEMANTIC_CHECK_UNAVAILABLE",
+                      "POSTCODE_MISMATCH",
+                      "UNKNOWN_NUMBER",
+                      "SHIP_BEFORE_PAY",
+                      "STOCK_INSUFFICIENT"
+                    ],
+                    "description": "v1.1: 后端可能返回的 18 类风险码；前端按字符串渲染，未知码也不应崩"
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "一句话说清风险（给卖家看，不是给工程师看）"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "description": "必须是从 raw_text 截出的原句，前端会高亮。禁止只给分数"
+                  },
+                  "detail": {
+                    "type": "string",
+                    "description": "命中哪条规则、阈值是多少、建议动作"
+                  },
+                  "decided_by": {
+                    "type": "string",
+                    "enum": [
+                      "code",
+                      "llm",
+                      "code+llm"
+                    ],
+                    "default": "code"
+                  },
+                  "also_flagged_by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "同一单被另一方（llm/code）也标记时标注，用于答辩说明"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "reply": {
+          "type": "object",
+          "required": [
+            "lang",
+            "text"
+          ],
+          "properties": {
+            "lang": {
+              "type": "string",
+              "enum": [
+                "ms",
+                "en",
+                "zh"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "description": "可直接复制发客户的草稿；语气跟随客户语言"
+            }
+          }
+        },
+        "meta": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "latency_ms": {
+              "type": "integer"
+            },
+            "trace_id": {
+              "type": "string"
+            },
+            "cache_mode": {
+              "type": "boolean"
+            },
+            "injection_detected": {
+              "type": "boolean"
+            },
+            "risk_score": {
+              "type": "number"
+            },
+            "blocked_fields": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "模型输出里越权字段（如 status/risk_score）被丢弃的清单，审计用"
+            }
+          }
+        },
+        "inventory_delta": {
+          "type": "array",
+          "description": "InventoryChange：这条消息会让哪些 SKU 变动多少（库存页据此计算「确认后备货是否够」）",
+          "items": {
+            "$ref": "#/$defs/inventory_change"
+          }
+        }
+      }
+    },
+    "inventory_change": {
+      "type": "object",
+      "required": [
+        "sku",
+        "qty"
+      ],
+      "properties": {
+        "sku": {
+          "type": "string",
+          "example": "CK-PDN-WHL"
+        },
+        "name": {
+          "type": "string"
+        },
+        "qty": {
+          "type": "number",
+          "description": "正数=出库数量（本单需求）"
+        },
+        "unit": {
+          "type": "string",
+          "example": "box"
+        }
+      }
+    },
+    "inventory_item": {
+      "type": "object",
+      "required": [
+        "sku",
+        "on_hand",
+        "reorder_point"
+      ],
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "on_hand": {
+          "type": "number"
+        },
+        "reorder_point": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "error_envelope": {
+    "note": "HTTP 非 200 时前端当请求失败处理，并落入离线兜底；错误体统一如下",
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "enum": [
+          "invalid_input",
+          "rate_limited",
+          "upstream_timeout",
+          "internal"
+        ]
+      },
+      "message": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    }
+  },
+  "frontend_expectations": [
+    "GET {base}/api/orders?limit=50 返回 envelope",
+    "POST {base}/api/feedback {order_id, action:'approve'|'review'|'reject', note?} 返回 {ok:true}",
+    "CORS 需允许前端来源；离线演示模式不使用网络",
+    "任一必填字段缺失 → 前端按 'failed' 渲染，不白屏（fail-soft）",
+    "GET {base}/api/inventory 返回 inventory_envelope；库存页用它 + 订单的 inventory_delta 计算「确认后是否够货」"
+  ],
+  "inventory_envelope": {
+    "type": "object",
+    "required": [
+      "contract_version",
+      "items"
+    ],
+    "properties": {
+      "contract_version": {
+        "type": "string",
+        "example": "1.0"
+      },
+      "as_of": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/inventory_item"
+        }
+      }
+    }
+  }
+}

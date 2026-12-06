@@ -171,3 +171,20 @@ python tools/check_a_integration.py --base http://127.0.0.1:8091 --api http://12
 实测（2026-12-05）：8 张卡按 A 的形状渲染，等级 `low,low,low,high,medium,low,high,low` 与 A 的
 `risk_level` 完全一致，console 0 error；高风险卡显示 `Blocked — needs a human · 1 rule hit`、
 风险码 `amount_mismatch`、A 的中文解释与原文引用高亮。
+
+---
+
+## Source code (integrated backend + frontend)
+
+The complete product — FastAPI backend, deterministic risk/security engine, 46 tests, and the
+frontend served from the same origin — lives in [`source/`](source/).
+
+```bash
+cd source
+pip install -r backend/requirements.txt
+python run_demo.py          # http://127.0.0.1:8000
+```
+
+The site at the repository root is the offline-capable static frontend (works with no backend,
+which is what the public demo link serves). `source/README.md` lists the layout and the honest
+limitations, including the evaluation dataset that is not included.

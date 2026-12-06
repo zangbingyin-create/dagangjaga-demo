@@ -1,0 +1,12 @@
+backend/.env
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+backend/.pytest_cache/
+backend/*.log
+backend/data/orders.json
+backend/data/feedback.json
+out/
+__pycache__/
+*.py[cod]
+.DS_Store
