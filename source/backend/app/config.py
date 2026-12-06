@@ -20,7 +20,7 @@ class Settings:
     app_name: str = "DagangJaga API"
     contract_version: str = "1.1"
     api_key: str = os.getenv("DEEPSEEK_API_KEY", "").strip()
-    model: str = os.getenv("DEEPSEEK_MODEL", "deepseek-flash").strip()
+    model: str = os.getenv("DEEPSEEK_MODEL", "deepseek-v4-pro").strip()
     base_url: str = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
     timeout_seconds: float = float(os.getenv("DEEPSEEK_TIMEOUT_SECONDS", "6"))
     # Structured JSON extraction does not need a reasoning trace. Reasoning models
