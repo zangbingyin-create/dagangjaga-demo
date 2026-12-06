@@ -77,11 +77,11 @@ The product prices in `data/product_catalog.json` are copied from the frontend's
 pytest -q
 ```
 
-The current backend tests cover API contract shapes, risk detection, fallback safety and feedback validation. The full 45-case evaluation dataset is not present in the uploaded handbook: Appendix D specifies the 45-case composition and labelling format, but not all 45 message texts. Do not fabricate test scores. Build/obtain the labelled messages, then record measured outcomes in `evaluation/`.
+The uploaded handbook’s Appendix D specifies the 45-case composition and labelling format but does not provide the original raw chat texts. `evaluation/cases.json` is therefore a reconstructed synthetic set created with user authorization; it is not claimed to reproduce the original messages. Expected labels were created by one annotator and have no independent second review. The measured run is recorded in `evaluation/run_20261206/`; interpret its scores with these provenance and fallback limitations.
 
 ## Evaluation runner
 
-Once the approved 45 labelled messages are saved as `evaluation/cases.json`, run:
+With the reconstructed synthetic dataset in `evaluation/cases.json`, run:
 
 ```powershell
 python evaluation/run_eval.py --base-url http://127.0.0.1:8000 --cases evaluation/cases.json --out evaluation/run

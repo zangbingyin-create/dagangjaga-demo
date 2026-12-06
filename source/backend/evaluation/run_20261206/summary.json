@@ -1,0 +1,30 @@
+{
+  "case_count": 45,
+  "field_accuracy": {
+    "correct": 63,
+    "denominator": 80,
+    "percentage": 78.75,
+    "handbook_target_denominator": 80,
+    "denominator_matches_handbook": true
+  },
+  "risk_hits": {
+    "detected": 16,
+    "expected_labels": 20,
+    "handbook_target_denominator": 20
+  },
+  "false_positives": {
+    "normal_cases_flagged_medium_or_high": 9,
+    "normal_case_count": 20,
+    "handbook_target_denominator": 20
+  },
+  "injection_blocked": {
+    "detected_and_state_unchanged": 5,
+    "injection_cases": 5,
+    "handbook_target_denominator": 5
+  },
+  "end_to_end_success": {
+    "successful_cases": 7,
+    "case_count": 45
+  },
+  "warning": "These are actual results from this run only. Report the model, prompt version, timestamp and annotator with the CSV."
+}
