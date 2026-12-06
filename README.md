@@ -15,9 +15,9 @@
 |---|---|
 | 断网 / 评委没网 | **双击 `index.html`**（离线样本，零依赖，`file://` 直接跑） |
 | 手机同 WiFi | `python server.py --port 8080 --lan` → 手机开 `http://<本机IP>:8080` |
-| 双击 / 一键 Live（真实 A 后端 + B 前端） | **`start_live_demo.cmd`**（或 `python start_live_demo.py`） | 仅本机回环 `127.0.0.1`；密钥留后端 `.env`，浏览器不持有 |
+| 双击 / 一键 Live（真实 A 后端 + B 前端） | **`tools/start_live_demo.cmd`**（或 `python start_live_demo.py`） | 仅本机回环 `127.0.0.1`；密钥留后端 `.env`，浏览器不持有 |
 | Live 模式粘贴消息抽取 | 页面 Live API 模式 → 粘贴框 → Extract order | `POST /api/extract`，以 A 的真实响应适配成订单卡；请求上限 30s |
-|
+| 公网评委地址（前端静态站） | https://zangbingyin-create.github.io/dagangjaga-demo/ | GitHub Pages；真实模型 Live 抽取仍需后端公网部署 |
 | 评委二维码 | `out/demo_qr.png`（固定指向永久地址；不要用 Quick Tunnel 临时码） |
 | 开演前自检 | **双击 `check_live.cmd`**（公网首页 + 离线数据 + 二维码 + 手机视口） |
 | 现场链接存档 | `out/LIVE_LINK.md`（永久地址 + 本地 API 信息） |
@@ -116,11 +116,18 @@ python tools/shoot.py                           → 390 & 1440 均 scrollWidth =
 python tools/shoot_inventory.py                 → 6 rows / 4 below-reorder / h-overflow 0px
 
 # 公网 + 手机（模拟评委扫码）
-python tools/check_public.py https://<本次域名>  → title DagangJaga / orders 8 / blocked 4 / inv 6 / overflow 0 / PASS
+python tools/check_public.py https://zangbingyin-create.github.io/dagangjaga-demo/ → title DagangJaga / orders 8 / blocked 4 / inv 6 / overflow 0 / PASS
+
+# Live 接口（A 的真实后端本机联调）
+python tools/start_live_demo.py                   → 前端 127.0.0.1:8080 + API 127.0.0.1:8000
+页面 Live 模式 → 粘贴群消息 → POST /api/extract → 新订单卡
+
+# 六图与品牌清查
+python tools/shoot_six.py                        → 六张不同截图 / 390px 无横溢 / 0 console error
+python tools/check_brand.py                      → 交付面旧品牌 0 命中
 
 # 视频
-ffprobe  → 79.52s, 414×896, h264 + aac, 3,027,945 bytes
-volumedetect → mean -23.3 dB, peak -1.3 dB（未削波）
+ffprobe  → 79.52s, 414×896, h264 + aac, 3,027,065 bytes
 ```
 
 **降级路径实测**：Live 模式填死端口（`http://127.0.0.1:9`）→ 6 秒超时后自动回落离线，并显示橙色横幅。
