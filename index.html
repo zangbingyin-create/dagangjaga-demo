@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f766e" />
 <meta name="description" content="DagangJaga — WhatsApp orders captured, risk-checked and stock-checked before you get paid. Demo build." />
 <title>DagangJaga — WhatsApp orders, verified</title>
-<link rel="stylesheet" href="assets/style.css" />
+<link rel="stylesheet" href="assets/style.css?v=live-extract-review-fix" />
 </head>
 <body>
 
@@ -65,6 +65,19 @@
 
 <div id="banner" class="banner" hidden></div>
 
+<!-- 粘贴群消息 → 调 A 的 POST /api/extract（仅 Live API 模式显示） -->
+<section id="extractPanel" class="extract" hidden>
+  <div class="extract__head">
+    <strong>Paste a group message</strong>
+    <span class="extract__hint">Live API · <code>POST /api/extract</code></span>
+  </div>
+  <textarea id="extractText" rows="3" placeholder="Kak nak order 3 kek pandan. Total RM95 ya. Alamat: 15 Jalan Saujana, 43000 Kajang."></textarea>
+  <div class="extract__actions">
+    <input id="extractSender" type="text" placeholder="Sender name (optional)" autocomplete="off" />
+    <button id="extractBtn" class="btn btn--primary" type="button">Extract order</button>
+  </div>
+</section>
+
 <main id="feed" class="feed" aria-live="polite"></main>
 
 <footer class="footer">
@@ -104,6 +117,6 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="data/samples.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=live-extract-review-fix"></script>
 </body>
 </html>

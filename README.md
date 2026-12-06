@@ -15,8 +15,9 @@
 |---|---|
 | 断网 / 评委没网 | **双击 `index.html`**（离线样本，零依赖，`file://` 直接跑） |
 | 手机同 WiFi | `python server.py --port 8080 --lan` → 手机开 `http://<本机IP>:8080` |
-| 一键（服务 + 公网隧道 + 二维码 + 浏览器） | **双击 `start_demo.cmd`**（或 `python start_demo.py`） |
-| 比赛永久 HTTPS 主地址 | **https://zangbingyin-create.github.io/dagangjaga-demo/**（固定域名，不依赖本机进程） |
+| 双击 / 一键 Live（真实 A 后端 + B 前端） | **`start_live_demo.cmd`**（或 `python start_live_demo.py`） | 仅本机回环 `127.0.0.1`；密钥留后端 `.env`，浏览器不持有 |
+| Live 模式粘贴消息抽取 | 页面 Live API 模式 → 粘贴框 → Extract order | `POST /api/extract`，以 A 的真实响应适配成订单卡；请求上限 30s |
+|
 | 评委二维码 | `out/demo_qr.png`（固定指向永久地址；不要用 Quick Tunnel 临时码） |
 | 开演前自检 | **双击 `check_live.cmd`**（公网首页 + 离线数据 + 二维码 + 手机视口） |
 | 现场链接存档 | `out/LIVE_LINK.md`（永久地址 + 本地 API 信息） |
@@ -85,13 +86,16 @@ python tools/record_demo.py --url http://127.0.0.1:8080 --timeline out/vo/timeli
 ```
 index.html              移动端单页（离线默认）
 assets/style.css        零外部依赖样式
-assets/app.js           订单 / 风险 / 库存 / 直播模式 / fail-soft
+assets/app.js           订单 / 风险 / 库存 / Live 粘贴抽取 / fail-soft
 data/samples.json       8 条多语种样本（含 inventory_delta）
 data/samples.js         构建产物：window.OFFLINE_SAMPLES + OFFLINE_INVENTORY
 data/inventory.json     库存主数据（6 SKU，含 reorder_point）
 data/order_schema.json  Extraction Contract v1.0（order / inventory_change / inventory_item）
 server.py               静态服务 + mock API（/api/orders /api/inventory /api/feedback /api/health）
 start_demo.cmd / .py    一键：服务 + 隧道 + 二维码 + 浏览器 + LIVE_LINK.md
+start_live_demo.cmd/.py 真实 A 后端 + B 前端本机 Live 联调（密钥只留服务端）
+tools/check_brand.py   检查交付面旧品牌残留（0 命中）
+tools/shoot_six.py     生成评审六张截图并自验
 tools/                  构建、截图、录屏、配音、公网验收脚本
 docs/RUBRIC_MAP.md      评分项 → 证据 → 状态 → 负责人
 out/                    最终材料（见上表）
