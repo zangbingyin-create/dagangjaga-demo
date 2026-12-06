@@ -30,9 +30,10 @@
 
 | 材料 | 文件 | 实测规格 |
 |---|---|---|
-| 演示视频（英文旁白 + 烧录字幕） | `out/dagangjaga_demo_90s.mp4` | **79.5s** / 414×896 / H.264+AAC / 2.9 MB |
+| 演示视频（英文旁白 + 烧录字幕，**2026-12-06 重录**） | `out/dagangjaga_demo_90s.mp4` | **79.52s** / 414×896 / H.264+AAC / 3,027,065 B |
 | 视频字幕（可单独交） | `out/dagangjaga_demo.srt` | 7 段，与旁白逐句对齐 |
-| 手机端截图（评委视角） | `out/mobile_top.png` `mobile_full.png` `mobile_blocked.png` `mobile_injection.png` | 390×844 @2x |
+| **六张成品截图（评审要求）** | `out/final/01_overview.png` … `06_inventory.png` | 390×844 @2x；01 总览 / 02 订单卡 / 03 金额不符 / 04 短链拦截 / 05 提示词注入 / 06 库存 |
+| 手机端截图（过程留存） | `out/mobile_top.png` `mobile_full.png` `mobile_blocked.png` `mobile_injection.png` | 390×844 @2x |
 | 库存页截图 | `out/mobile_inventory.png` | 390×844 @2x |
 | 公网手机实测截图 | `out/mobile_public_inventory.png` `mobile_public_blocked.png` | 走 HTTPS 公网地址拍的 |
 | 二维码（当前链接） | `out/demo_qr.png` | 解码 = `out/LIVE_LINK.md` 里的 URL |
@@ -53,6 +54,29 @@
 | 6 | 公网链接失效（旧域名 NXDOMAIN） | 重启隧道 + 重生成二维码 + 双通道验证 | 公网 200 / 第三方抓取器读到正文 / `tools/check_public.py` **PASS** |
 | 7 | B→A 契约与方案不一致 | 契约加 `inventory_delta` + `InventoryChange` 定义，交接文档同步 | `data/order_schema.json` `$defs` = order / inventory_change / inventory_item |
 | 8 | README 新旧两套说明混在一起 | 本文件重写为唯一入口；旧版本归档到 `out/_archive/` | 本文件 |
+
+---
+
+## 3.1 评审整改（2026-12-06 · 逐条核销）
+
+> 评审意见（Moriarty 转达）：① Remove 旧品牌名 branding ② Remove the non-placeholder bank details
+> ③ Record a new DagangJaga demo ④ capture six screenshots。
+
+| # | 评审要求 | 处置 | 本轮实测证据 |
+|---|---|---|---|
+| ① | 移除旧品牌名 | 页面 / header / server 横幅 / 视频 / 契约标题（`data/order_schema.json` title）/ README / 文档全部清除；新增复验脚本 `tools/check_brand.py` | `python tools/check_brand.py` → **0 处命中**（rc=0）；**线上** `data/order_schema.json` 回读 = `DagangJaga Extraction Contract` v1.1 |
+| ② | 非占位银行信息 | 全仓核对：收款账号只有一种写法，且标注不可支付 | `data/samples.json` 内 5 处全部为 `Maybank 0000 0000 0000 (DEMO account — not for payment)`；无其它 8 位以上账号数字（`1122334455667788` 是截图 phash，不是账号） |
+| ③ | 重录演示片 | 重录（页面 → 录屏 → 旁白对齐 → 烧字幕） | `out/dagangjaga_demo_90s.mp4` = **79.52s** / 414×896 / 3,027,065 B；抽帧核对品牌 = DagangJaga、无旧品牌 |
+| ④ | 六张截图 | 新增 `tools/shoot_six.py`，固定命名输出到 `out/final/`（六张 md5 全不相同） | 6/6 生成，168–235 KB，`scrollWidth=390 innerWidth=390`，console error = **0** |
+
+复跑（30 秒）：
+
+```bash
+python server.py --port 8080 &
+python tools/check_brand.py        # 0 命中
+python tools/shoot_six.py          # 六张 → out/final/
+python tools/record_demo.py --url http://127.0.0.1:8080 --timeline out/vo/timeline.json --out out/dagangjaga_demo_90s.mp4
+```
 
 ---
 
